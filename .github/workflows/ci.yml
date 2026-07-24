@@ -1,0 +1,108 @@
+name: RESQ CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  # --- Shared Types ---
+  shared-types:
+    name: Shared Types - Build & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run typecheck --workspace=@resq/shared-types
+      - run: npm run build --workspace=@resq/shared-types
+
+  # --- Auth Service ---
+  auth-service:
+    name: Auth Service - Lint, Typecheck, Test
+    runs-on: ubuntu-latest
+    needs: shared-types
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4-alpine
+        env:
+          POSTGRES_USER: resq
+          POSTGRES_PASSWORD: resq_test_password
+          POSTGRES_DB: resq_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: resq
+      POSTGRES_PASSWORD: resq_test_password
+      POSTGRES_DB: resq_test
+      JWT_ACCESS_SECRET: ci_test_access_secret
+      JWT_REFRESH_SECRET: ci_test_refresh_secret
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build --workspace=@resq/shared-types
+      - run: npm run lint --workspace=@resq/auth-service
+      - run: npm run typecheck --workspace=@resq/auth-service
+      - run: npm run test --workspace=@resq/auth-service
+
+  # --- User/Contacts Service ---
+  user-contacts-service:
+    name: User/Contacts Service - Lint, Typecheck, Test
+    runs-on: ubuntu-latest
+    needs: shared-types
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build --workspace=@resq/shared-types
+      - run: npm run lint --workspace=@resq/user-contacts-service
+      - run: npm run typecheck --workspace=@resq/user-contacts-service
+      - run: npm run test --workspace=@resq/user-contacts-service
+
+  # --- Mobile App ---
+  mobile:
+    name: Mobile - Lint & Typecheck
+    runs-on: ubuntu-latest
+    needs: shared-types
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build --workspace=@resq/shared-types
+      - run: npm run lint --workspace=@resq/mobile
+      - run: npm run typecheck --workspace=@resq/mobile
+
+  # --- Code Quality ---
+  code-quality:
+    name: Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci
+      - run: npx prettier --check "**/*.{ts,tsx,js,jsx,json,md}"

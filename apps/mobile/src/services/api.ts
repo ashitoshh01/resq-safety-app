@@ -1,14 +1,32 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
-// API base URL — different per platform for local dev
-// Android emulator uses 10.0.2.2 to reach host machine
+/**
+ * API base URL resolution for different environments.
+ *
+ * - Expo Go on physical device: uses the debuggerHost IP from Expo constants
+ *   to connect to the backend running on your dev machine.
+ * - Android emulator: 10.0.2.2 is the host machine loopback.
+ * - iOS simulator: localhost works directly.
+ * - Production: set your production URL.
+ */
 const getBaseUrl = (): string => {
   if (__DEV__) {
+    // In Expo Go, Constants.expoConfig?.hostUri gives us "IP:PORT"
+    const debuggerHost = Constants.expoConfig?.hostUri?.split(':')[0];
+
+    if (debuggerHost) {
+      // Expo Go on physical device — use the same IP as the dev server
+      return `http://${debuggerHost}:3001/v1`;
+    }
+
+    // Fallback for emulators
     return Platform.OS === 'android'
       ? 'http://10.0.2.2:3001/v1'
       : 'http://localhost:3001/v1';
   }
-  // Production URL — configure via environment
+
+  // Production URL
   return 'https://api.resq.app/v1';
 };
 
@@ -55,7 +73,7 @@ export async function apiRequest<T>(options: RequestOptions): Promise<ApiRespons
 
     const data = await response.json();
     return data;
-  } catch (error) {
+  } catch {
     return {
       success: false,
       error: {

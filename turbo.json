@@ -17,6 +17,9 @@
     },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "migration:run": {
+      "cache": false
     }
   }
 }

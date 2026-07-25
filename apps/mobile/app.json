@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "RESQ",
+    "slug": "resq",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": false,
+    "splash": {
+      "backgroundColor": "#0F1419"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.resq.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0F1419"
+      },
+      "package": "com.resq.app"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "scheme": "resq"
+  }
+}

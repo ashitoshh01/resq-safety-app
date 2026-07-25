@@ -1,14 +1,6 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "target": "esnext",
-    "module": "commonjs",
-    "lib": ["ES2022"],
-    "jsx": "react-native",
-    "moduleResolution": "node",
-    "allowSyntheticDefaultImports": true,
-    "noEmit": true,
-    "isolatedModules": true,
     "strict": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
@@ -17,6 +9,6 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src"],
-  "exclude": ["node_modules", "babel.config.js", "metro.config.js", "jest.config.js"]
+  "include": ["**/*.ts", "**/*.tsx", "index.ts"],
+  "exclude": ["node_modules", "babel.config.js", "metro.config.js"]
 }

@@ -1,80 +1,45 @@
 /**
- * Secure Storage wrapper — uses react-native-keychain for token storage.
+ * Secure Storage wrapper — uses expo-secure-store for token storage.
  *
- * SECURITY: Tokens are stored in the device Keychain (iOS) / Keystore (Android),
- * NOT in AsyncStorage which is unencrypted.
- *
- * This abstraction allows easy testing and potential platform-specific overrides.
+ * SECURITY: Tokens are stored using the device's secure enclave
+ * (Keychain on iOS, EncryptedSharedPreferences on Android),
+ * NOT in plain AsyncStorage.
  */
 
-// In a real RN project, this would import from react-native-keychain.
-// For typecheck purposes, we provide the interface with a mock fallback.
+import * as SecureStore from 'expo-secure-store';
 
-interface SecureStorageAdapter {
-  setItem(key: string, value: string): Promise<void>;
-  getItem(key: string): Promise<string | null>;
-  removeItem(key: string): Promise<void>;
-  clearAll(): Promise<void>;
-}
-
-// Development fallback — in-memory storage for when keychain isn't available
-const memoryStore: Record<string, string> = {};
-
-const createKeychainAdapter = (): SecureStorageAdapter => {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const Keychain = require('react-native-keychain');
-
-    return {
-      async setItem(key: string, value: string): Promise<void> {
-        await Keychain.setGenericPassword(key, value, { service: `resq_${key}` });
-      },
-      async getItem(key: string): Promise<string | null> {
-        const result = await Keychain.getGenericPassword({ service: `resq_${key}` });
-        if (result) {
-          return result.password;
-        }
-        return null;
-      },
-      async removeItem(key: string): Promise<void> {
-        await Keychain.resetGenericPassword({ service: `resq_${key}` });
-      },
-      async clearAll(): Promise<void> {
-        await Promise.all([
-          Keychain.resetGenericPassword({ service: 'resq_access_token' }),
-          Keychain.resetGenericPassword({ service: 'resq_refresh_token' }),
-        ]);
-      },
-    };
-  } catch {
-    // Fallback for development/testing without native modules
-    return {
-      async setItem(key: string, value: string): Promise<void> {
-        memoryStore[key] = value;
-      },
-      async getItem(key: string): Promise<string | null> {
-        return memoryStore[key] || null;
-      },
-      async removeItem(key: string): Promise<void> {
-        delete memoryStore[key];
-      },
-      async clearAll(): Promise<void> {
-        Object.keys(memoryStore).forEach((key) => delete memoryStore[key]);
-      },
-    };
-  }
-};
-
-const adapter = createKeychainAdapter();
+const KEYS = {
+  accessToken: 'resq_access_token',
+  refreshToken: 'resq_refresh_token',
+} as const;
 
 export const secureStorage = {
-  setAccessToken: (token: string) => adapter.setItem('access_token', token),
-  getAccessToken: () => adapter.getItem('access_token'),
-  removeAccessToken: () => adapter.removeItem('access_token'),
+  setAccessToken: async (token: string): Promise<void> => {
+    await SecureStore.setItemAsync(KEYS.accessToken, token);
+  },
 
-  setRefreshToken: (token: string) => adapter.setItem('refresh_token', token),
-  getRefreshToken: () => adapter.getItem('refresh_token'),
-  removeRefreshToken: () => adapter.removeItem('refresh_token'),
+  getAccessToken: async (): Promise<string | null> => {
+    return await SecureStore.getItemAsync(KEYS.accessToken);
+  },
 
-  clearTokens: () => adapter.clearAll(),
+  removeAccessToken: async (): Promise<void> => {
+    await SecureStore.deleteItemAsync(KEYS.accessToken);
+  },
+
+  setRefreshToken: async (token: string): Promise<void> => {
+    await SecureStore.setItemAsync(KEYS.refreshToken, token);
+  },
+
+  getRefreshToken: async (): Promise<string | null> => {
+    return await SecureStore.getItemAsync(KEYS.refreshToken);
+  },
+
+  removeRefreshToken: async (): Promise<void> => {
+    await SecureStore.deleteItemAsync(KEYS.refreshToken);
+  },
+
+  clearTokens: async (): Promise<void> => {
+    await SecureStore.deleteItemAsync(KEYS.accessToken);
+    await SecureStore.deleteItemAsync(KEYS.refreshToken);
+  },
 };
